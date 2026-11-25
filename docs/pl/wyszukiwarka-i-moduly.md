@@ -66,7 +66,7 @@ Lista warstw pokazuje wszystkie warstwy geoportal.gov.pl według tematów. Te, k
 
 ### drawOrder: kolejność rysowania
 
-Skonfigurowane warstwy z `catalogId` są rysowane w kolejności geoportal.gov.pl. Gdy nie da się jej odczytać, obowiązuje `layers.drawOrder`.
+Skonfigurowane warstwy z `catalogId` są rysowane w kolejności geoportal.gov.pl: tej z mapy „Geoportal Krajowy”, razem z grupami, które ta mapa wymienia (także z grupą Rejestru Urbanistycznego z mapy „Planowanie Przestrzenne”). Gdy nie da się jej odczytać albo którejś warstwy na tej mapie nie ma, obowiązuje `layers.drawOrder`.
 
 ### ortho: data zdjęcia i archiwum zdjęć
 

@@ -17,6 +17,8 @@ Włącz warstwę „Plany miejscowe (MPZP)” i kliknij działkę. Panel pokaże
 
 Symbole ustala gmina w uchwale. Dokładne znaczenie i wymagania, np. najmniejsza powierzchnia działki czy wysokość budynku, są w tekście planu.
 
+Nie każda gmina udostępnia rysunki planów (np. Gdańsk). Warstwa „Granice planów miejscowych” pokaże wtedy, czy działka leży w planie i jak nazywa się uchwała, którą znajdziesz na stronie gminy.
+
 ## 3. Gdy planu miejscowego nie ma: plan ogólny gminy
 
 Włącz warstwę „Plany ogólne gmin (POG)”. Plan ogólny dzieli gminę na strefy, m.in.:
@@ -27,7 +29,7 @@ Włącz warstwę „Plany ogólne gmin (POG)”. Plan ogólny dzieli gminę na s
 - **SU**: strefa usługowa, **SP**: strefa gospodarcza,
 - **SO**: strefa otwarta, **SN**: strefa zieleni i rekreacji.
 
-Ważny jest też **obszar uzupełnienia zabudowy**. Gdy gmina ma plan ogólny, nowe warunki zabudowy wydaje się co do zasady tylko tam, gdzie pozwala na to plan ogólny, w praktyce głównie w tym obszarze. Nie każda gmina ma już plan ogólny w geoportalu.
+Ważny jest też **obszar uzupełnienia zabudowy**. Gdy gmina ma plan ogólny, nowe warunki zabudowy wydaje się co do zasady tylko tam, gdzie pozwala na to plan ogólny, w praktyce głównie w tym obszarze. Nie każda gmina ma już plan ogólny w geoportalu. Gdy go tam nie ma, włącz „Projekty planów ogólnych”: są w nich plany w przygotowaniu, a czasem też plany już uchwalone, którym gmina nie zmieniła jeszcze statusu w rejestrze na obowiązujący (np. Wrocław). Obowiązującą wersję sprawdź wtedy na stronie gminy.
 
 ## 4. Sprawdź użytek w ewidencji gruntów
 
@@ -50,4 +52,4 @@ Pewną odpowiedź daje wypis i wyrys z planu miejscowego albo zaświadczenie z u
 
 [Otwórz mapę z planami i ewidencją](/?l=kieg,kimpzp,pog)
 
-> Dane pochodzą z usług GUGiK, starostw i gmin i mają charakter poglądowy. To nie jest porada prawna. Stan: październik 2026.
+> Dane pochodzą z usług GUGiK, starostw i gmin i mają charakter poglądowy. To nie jest porada prawna. Stan: listopad 2026.

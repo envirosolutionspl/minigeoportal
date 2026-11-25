@@ -36,7 +36,9 @@ drawOrder:
   - orto-archiwalna
   - suikzp
   - kimpzp
+  - pog-projekty
   - pog
+  - mpzp-rejestr
   - kibdot
   - kiut
   - kieg
@@ -131,6 +133,62 @@ overlays:
       - name: obszarZabSrodmiejskiej
         title: { pl: 'Obszary zabudowy śródmiejskiej', en: 'Inner-city development areas' }
         default: true
+  # Plans still being drawn up, and adopted ones whose status in the register was left at "being
+  # adopted" (Wrocław's, in force since 19.09.2026, was only here in November 2026).
+  - id: pog-projekty
+    kind: wms
+    url: https://mapy.geoportal.gov.pl/wss/ext/ProjektowanePlanyOgolneGmin
+    title: { pl: 'Projekty planów ogólnych', en: 'Draft general plans' }
+    description:
+      {
+        pl: 'Strefy z projektów planów ogólnych. Uchwalony plan może się od nich różnić: sprawdź go w gminie.',
+        en: 'Zones of draft general plans. The adopted plan may differ: check it with the municipality.',
+      }
+    topic: planowanie
+    starter: true
+    catalogId: msProjektowanePlanyOgolneGmin
+    opacity: 0.8
+    keywords:
+      pl: [pog, plan ogólny, projekt, strefy, planistyczne]
+      en: [general plan, draft, zoning, planning zones]
+    sublayers:
+      - name: aktPlanowaniaprzestrzennego
+        title: { pl: 'Zasięg projektu', en: 'Extent of the draft' }
+        default: true
+      - name: strefaPlanistyczna
+        title: { pl: 'Strefy planistyczne', en: 'Planning zones' }
+        default: true
+      - name: obszarUzupelnieniaZabudowy
+        title: { pl: 'Obszary uzupełnienia zabudowy', en: 'Infill development areas' }
+        default: true
+      - name: obszarZabSrodmiejskiej
+        title: { pl: 'Obszary zabudowy śródmiejskiej', en: 'Inner-city development areas' }
+        default: true
+  # Every plan the municipalities filed in the national register, also where their drawings are
+  # not in the integration above (Gdańsk in 2026): the extent and the name of the act.
+  - id: mpzp-rejestr
+    kind: wms
+    url: https://rejestr-urbanistyczny.gov.pl/uslugi-sieciowe/wms-mpzp/wms
+    title: { pl: 'Granice planów miejscowych', en: 'Local plan boundaries' }
+    description:
+      {
+        pl: 'Zasięgi i nazwy planów z Rejestru Urbanistycznego, także gdzie gmina nie udostępnia rysunków.',
+        en: 'Extents and names of plans from the urban planning register, also where the drawings are not shared.',
+      }
+    topic: planowanie
+    starter: true
+    catalogId: msRUmpzp
+    keywords:
+      pl: [mpzp, plan miejscowy, granice, rejestr urbanistyczny, uchwała]
+      en: [local plan, boundaries, urban planning register, resolution]
+    sublayers:
+      - name: APP.MPZP.PrawnieWiazacyLubRealizowany
+        title: { pl: 'Obowiązujące', en: 'In force' }
+        default: true
+      - name: APP.MPZP.WTrakciePrzyjmowania
+        title: { pl: 'W trakcie przyjmowania', en: 'Being adopted' }
+      - name: APP.MPZP.WOpracowaniu
+        title: { pl: 'W opracowaniu', en: 'Being drawn up' }
   - id: rcn
     kind: wms
     url: https://mapy.geoportal.gov.pl/wss/service/rcn

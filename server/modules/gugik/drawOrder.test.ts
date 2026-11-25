@@ -15,6 +15,7 @@ const CONFIG = `export const config = {
         { layerId: 'groupDaneArch' },
         { layerId: 'msSUiKZP', visible: false },
         { layerId: 'msMPZP', visible: false },
+        { layerId: 'msProjektowanePlanyOgolneGmin', visible: false },
         { layerId: 'msPlanyOgolneGmin', visible: false },
       ],
     },
@@ -30,6 +31,7 @@ const CONFIG = `export const config = {
       basemaps: [{ layerId: 'msBDOO_BDOT10k_base' }],
       layers: [
         { layerId: 'groupPlanowanie', visible: false },
+        { layerId: 'groupRejestrUrbanistyczny', visible: false },
         /* { layerId: 'msOld' }, */
         { layerId: 'msKIBDOT', visible: true },
         { layerId: 'msKIUT', visible: true },
@@ -49,18 +51,29 @@ const MAIN = `export const main = {
   ],
 };`;
 
+/** The planning map's file: the group of the urban planning register the national map lists. */
+const PLANNING = `export const planning = {
+  services: [
+    { id: 'groupRejestrUrbanistyczny', type: 'group', layers: [{ layerId: 'groupRUmpzp' }] },
+    { id: 'groupRUmpzp', type: 'group', layers: [{ layerId: 'msRUmpzp' }] },
+  ],
+};`;
+
 describe('geoportalLayerOrder', () => {
   it('lists the map layers bottom to top with groups expanded and comments ignored', () => {
     expect(
       geoportalLayerOrder(`${CONFIG}
-${MAIN}`),
+${MAIN}
+${PLANNING}`),
     ).toEqual([
       'msBDOO_BDOT10k_base',
       'msTOPO_SERIA_10_1992',
       'msORTO_TIME_WMS',
       'msSUiKZP',
       'msMPZP',
+      'msProjektowanePlanyOgolneGmin',
       'msPlanyOgolneGmin',
+      'msRUmpzp',
       'msKIBDOT',
       'msKIUT',
       'msKIEG',
@@ -77,10 +90,25 @@ describe('overlayOrder', () => {
     expect(
       overlayOrder(
         `${CONFIG}
-${MAIN}`,
+${MAIN}
+${PLANNING}`,
         defaults.layers.overlays,
       ),
-    ).toEqual(['mapy-dawne', 'orto-archiwalna', 'suikzp', 'kimpzp', 'pog', 'kibdot', 'kiut', 'kieg', 'rcn', 'kina', 'prg']);
+    ).toEqual([
+      'mapy-dawne',
+      'orto-archiwalna',
+      'suikzp',
+      'kimpzp',
+      'pog-projekty',
+      'pog',
+      'mpzp-rejestr',
+      'kibdot',
+      'kiut',
+      'kieg',
+      'rcn',
+      'kina',
+      'prg',
+    ]);
   });
 
   it('follows a changed order', () => {
@@ -91,10 +119,25 @@ ${MAIN}`,
     expect(
       overlayOrder(
         `${swapped}
-${MAIN}`,
+${MAIN}
+${PLANNING}`,
         defaults.layers.overlays,
       ),
-    ).toEqual(['mapy-dawne', 'orto-archiwalna', 'suikzp', 'kimpzp', 'pog', 'kibdot', 'kieg', 'kiut', 'rcn', 'kina', 'prg']);
+    ).toEqual([
+      'mapy-dawne',
+      'orto-archiwalna',
+      'suikzp',
+      'kimpzp',
+      'pog-projekty',
+      'pog',
+      'mpzp-rejestr',
+      'kibdot',
+      'kieg',
+      'kiut',
+      'rcn',
+      'kina',
+      'prg',
+    ]);
   });
 
   it('gives up when an overlay is missing, so the built-in order is used', () => {

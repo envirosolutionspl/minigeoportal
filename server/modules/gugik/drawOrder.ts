@@ -4,14 +4,16 @@ import type { Overlay } from '../../../shared/config.ts';
 
 /**
  * Drawing order of the overlays as on geoportal.gov.pl, read from the configuration of its
- * "Geoportal Krajowy" map and the main file, which defines the groups the maps share (the
- * archival data). The files are JavaScript source (object literals with comments), so they are
+ * "Geoportal Krajowy" map, the main file, which defines the groups the maps share (the archival
+ * data), and the planning map's file, which defines the group of the urban planning register the
+ * national map lists. The files are JavaScript source (object literals with comments), so they are
  * never executed: the ids of layers and groups are read in source order with a pattern, groups
  * are expanded, and the list of the map is taken bottom to top.
  */
 
 const GEOPORTAL_CONFIG = `${CONFIG_BASE}config_parts/part_GeoportalKrajowy.js`;
 const GEOPORTAL_MAIN = `${CONFIG_BASE}application.properties.js`;
+const GEOPORTAL_PLANNING = `${CONFIG_BASE}config_parts/part_PlanowaniePrzestrzenne.js`;
 const MAP_ID = 'modulGK';
 const TIMEOUT_MS = 30000;
 const MAX_BYTES = 2_000_000;
@@ -53,10 +55,6 @@ export function overlayOrder(source: string, overlays: Overlay[]): string[] | un
 const fetchSource = (url: string) => fetchText(url, { timeoutMs: TIMEOUT_MS, maxBytes: MAX_BYTES });
 
 export async function fetchDrawOrder(overlays: Overlay[]): Promise<string[] | undefined> {
-  const [map, main] = await Promise.all([fetchSource(GEOPORTAL_CONFIG), fetchSource(GEOPORTAL_MAIN)]);
-  return overlayOrder(
-    `${map}
-${main}`,
-    overlays,
-  );
+  const sources = await Promise.all([GEOPORTAL_CONFIG, GEOPORTAL_MAIN, GEOPORTAL_PLANNING].map(fetchSource));
+  return overlayOrder(sources.join('\n'), overlays);
 }

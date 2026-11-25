@@ -14,8 +14,9 @@ describe('default configuration', () => {
     for (const base of baseMaps) if (base.sources.length > 0) expect(base.thumb).toMatch(/^\/thumbs\/.+\.jpg$/);
   });
 
-  it('uses https URLs on GUGiK hosts only', () => {
-    for (const s of [...tileServices, ...overlays]) expect(s.url).toMatch(/^https:\/\/[a-z0-9.]+\.(gugik\.gov\.pl|geoportal\.gov\.pl)\//);
+  it('uses https URLs on GUGiK hosts and the urban planning register only', () => {
+    for (const s of [...tileServices, ...overlays])
+      expect(s.url).toMatch(/^https:\/\/([a-z0-9.]+\.(gugik\.gov\.pl|geoportal\.gov\.pl)|rejestr-urbanistyczny\.gov\.pl)\//);
   });
 
   it('gives every overlay unique sublayer names and at least one default', () => {

@@ -66,7 +66,7 @@ The layer list shows every layer of geoportal.gov.pl by topic. Layers that canno
 
 ### drawOrder: drawing order
 
-Configured layers with a `catalogId` are drawn in the order of geoportal.gov.pl. When it cannot be read, `layers.drawOrder` applies.
+Configured layers with a `catalogId` are drawn in the order of geoportal.gov.pl: that of the "Geoportal Krajowy" map, with the groups this map lists (also the group of the urban planning register from the "Planowanie Przestrzenne" map). When it cannot be read, or a layer is not on that map, `layers.drawOrder` applies.
 
 ### ortho: the date of a photo and the photo archive
 

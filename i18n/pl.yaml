@@ -175,9 +175,10 @@ time:
   checking: Sprawdzam, z których lat są tu dane…
   none: Brak danych w tym miejscu.
   error: 'Usługa warstwy {title} nie odpowiedziała.'
-  blank: 'Brak obrazu warstwy {title} w tym miejscu: nie ma tu danych z tej daty albo usługa warstwy chwilowo nie działa.'
+  blank: 'Brak obrazu warstwy {title} w tym miejscu, także po kilku próbach: nie ma tu danych z tej daty albo serwer usługi chwilowo zwraca puste obrazy.'
   retry: Spróbuj ponownie
   zoomHint: Przybliż mapę, aby zobaczyć warstwę {title}.
+  visibleFrom: '{what}: widać od skali {scale}.'
   pick: Puść, aby pokazać stan na {date}.
   compare: Porównaj z aktualnymi danymi
   now: Dziś

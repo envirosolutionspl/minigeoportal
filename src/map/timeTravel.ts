@@ -18,6 +18,17 @@ const OPENING_SCALE = 20000;
 const Z_INDEX = 5;
 /** The last date's image stays while the next loads, faded so the wait shows on the map too. */
 const LOADING_OPACITY = 0.5;
+/**
+ * A blank image is asked for again this many times before the bar says so: the service of the
+ * old maps sent blank images to two to five of six identical requests (November 2026), a bad
+ * server behind its balancer; the blank answers are quick, a fifth of a second.
+ */
+const BLANK_RETRIES = 6;
+/**
+ * An extra parameter that makes each new try another address: the browser reuses an image it
+ * has for the same address without asking the network, so a refresh would get the blank again.
+ */
+const RETRY_PARAM = 'RETRY';
 
 /** The layers of the time view (map.yaml: timeTravel.layers) that have a time block, in order. */
 export function timeLayers(): { def: Overlay; spec: TimeValues }[] {
@@ -59,6 +70,8 @@ export function attachTimeTravel(map: Map): () => void {
   const layers = timeLayers();
   if (layers.length === 0) return () => {};
   const { setTimeStatus } = useMapStore.getState();
+  let tries = 0;
+  const askAgain = (source: ImageWMS) => source.updateParams({ [RETRY_PARAM]: ++tries });
 
   const shown = layers.map(({ def, spec }) => {
     // The image is the size of the view, not larger: the services are slow, and a pan asks anyway.
@@ -68,12 +81,24 @@ export function attachTimeTravel(map: Map): () => void {
     map.addLayer(layer);
     const source = layer.getSource();
     if (source instanceof ImageWMS) {
+      /** Blank images in a row; while it is under the limit the bar keeps saying the image loads. */
+      let blanks = 0;
       source.on('imageloadstart', () => setTimeStatus('loading'));
       source.on('imageloadend', (e: ImageSourceEvent) => {
         const image = e.image?.getImage();
-        setTimeStatus(image && isBlank(image) ? 'blank' : 'idle');
+        const blank = Boolean(image && isBlank(image));
+        if (blank && blanks < BLANK_RETRIES) {
+          blanks++;
+          askAgain(source);
+          return;
+        }
+        blanks = 0;
+        setTimeStatus(blank ? 'blank' : 'idle');
       });
-      source.on('imageloaderror', () => setTimeStatus('error'));
+      source.on('imageloaderror', () => {
+        blanks = 0;
+        setTimeStatus('error');
+      });
     }
     return { def, spec, layer, source };
   });
@@ -131,7 +156,7 @@ export function attachTimeTravel(map: Map): () => void {
   const unsubscribe = useMapStore.subscribe((s, prev) => {
     if (s.tool !== prev.tool || s.time !== prev.time || s.timeLayer !== prev.timeLayer || s.timeSublayers !== prev.timeSublayers) apply();
     if (s.tool === 'time' && (prev.tool !== 'time' || s.timeLayer !== prev.timeLayer)) zoomIn();
-    if (s.timeRetries !== prev.timeRetries) shown.forEach((e) => e.source?.refresh());
+    if (s.timeRetries !== prev.timeRetries) for (const e of shown) if (e.source instanceof ImageWMS) askAgain(e.source);
     if (s.timeStatus !== prev.timeStatus) fade();
   });
 
@@ -174,4 +199,11 @@ export function timeLayerDrawsAt(id: string | null, time: string | null, named: 
   const range = resolutionRange(entry.def, sublayersFor(entry.def, entry.spec, valueFor(entry.spec, time), named));
   const resolution = scaleToResolution(scale);
   return resolution >= range.min && resolution <= range.max;
+}
+
+/** The scale the view's layer draws from for this date (zoomed in at least that far); Infinity without a limit. */
+export function timeLayerVisibleFrom(id: string | null, time: string | null, named: string | null): number {
+  const entry = currentTimeLayer(id);
+  if (!entry) return Infinity;
+  return resolutionToScale(resolutionRange(entry.def, sublayersFor(entry.def, entry.spec, valueFor(entry.spec, time), named)).max);
 }

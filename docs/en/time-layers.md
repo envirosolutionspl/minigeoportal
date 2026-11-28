@@ -61,7 +61,7 @@ timeTravel:
 
 The curtain compares the chosen date with the base map. So the base map should be of the same kind as the layer: old photos with today's photos, old maps with today's map.
 
-The layers of the time view are fetched with CORS (`crossOrigin: anonymous`), so that the browser can recognise a blank image. Their service must therefore send the `Access-Control-Allow-Origin` header (GUGiK's services do).
+The layers of the time view are fetched with CORS (`crossOrigin: anonymous`), so that the browser can recognise a blank image: such an image is fetched again up to 6 times, each time with an extra `RETRY` parameter, so that the browser does not give it from its memory (the old maps service of GUGiK sent blank images to some identical requests), and only then does the bar say so. Their service must therefore send the `Access-Control-Allow-Origin` header (GUGiK's services do).
 
 ### What visitors see
 
@@ -69,7 +69,7 @@ The "Time travel" tool is a button in the column of tools (an entry of "More" on
 
 - a switch between the layers, when there are several;
 - a slider over the dates, and buttons to the earlier and the later date;
-- a line saying what is shown, and a hint when the map is too far out for the layer to draw;
+- a line saying what is shown, and a hint when the map is too far out for the layer to draw, naming the scale the chosen date shows from, with a button that zooms there; where some dates show at this scale and others do not (map sheets at different scales), marks under the slider tell which;
 - a "Compare with the present" button.
 
 The slider goes by the dates that have data, not by every month of the range: a service with a TIME dimension shows the state as of a date (a photo taken on that day or before). Without a module that knows the dates at a place, the slider holds the first value of each year of the layer's list. The `gugik` module narrows the dates to the photos and sheets known at the middle of the map (see [Search and modules](search-and-modules.md#ortho-the-date-of-a-photo-and-the-photo-archive)).

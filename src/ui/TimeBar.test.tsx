@@ -142,9 +142,35 @@ describe('TimeBar', () => {
     useMapStore.setState({ scale: 100000 });
     render(<TimeBar />);
     await settle();
-    expect(screen.getByRole('status').textContent).toContain('Przybliż mapę, aby zobaczyć warstwę Ortofotomapa archiwalna');
+    expect(screen.getByRole('status').textContent).toMatch(/^Stan na [\d.]+: widać od skali 1:47\s000\./);
     fireEvent.click(screen.getByRole('button', { name: 'Przybliż mapę' }));
-    expect(useMapStore.getState().focus?.scale).toBe(20000);
+    expect(useMapStore.getState().focus?.scale).toBe(42522);
+  });
+
+  it('marks the dates whose sheets need the map closer, and says from which scale the chosen one shows', async () => {
+    stubFetch([
+      [
+        '/api/topo',
+        {
+          sheets: [
+            { date: '1978', scale: 50000, system: '1965', layer: 'Raster_50_1965', sheet: '273.1' },
+            { date: '1982', scale: 10000, system: '1965', layer: 'Raster_10_1965', sheet: '273.122' },
+          ],
+        },
+      ],
+    ]);
+    useMapStore.setState({ timeLayer: 'mapy-dawne', scale: 47000 });
+    const { container } = render(<TimeBar />);
+    await settle();
+    expect(useMapStore.getState().time).toBe('1982');
+    const marks = [...container.querySelectorAll('[aria-hidden="true"] > span.rounded-full')];
+    expect(marks.map((m) => m.className.includes('bg-[var(--accent)]'))).toEqual([true, false]);
+    expect(screen.getByRole('status').textContent).toMatch(/^Stan na 1982, arkusz 1:10\s000 w układzie 1965: widać od skali 1:23\s000\./);
+    fireEvent.click(screen.getByRole('button', { name: 'Przybliż mapę' }));
+    expect(useMapStore.getState().focus?.scale).toBe(21261);
+    // Where every date shows, nothing is marked.
+    act(() => useMapStore.setState({ scale: 10000 }));
+    expect(container.querySelectorAll('[aria-hidden="true"] > span.rounded-full')).toHaveLength(0);
   });
 
   it('says what is loading, and offers to try again after an error or a blank image', async () => {
@@ -157,7 +183,7 @@ describe('TimeBar', () => {
     expect(screen.getByRole('status').textContent).toContain('Usługa warstwy Ortofotomapa archiwalna nie odpowiedziała.');
     act(() => useMapStore.setState({ timeStatus: 'blank' }));
     expect(screen.getByRole('status').textContent).toContain(
-      'Brak obrazu warstwy Ortofotomapa archiwalna w tym miejscu: nie ma tu danych z tej daty albo usługa warstwy chwilowo nie działa.',
+      'Brak obrazu warstwy Ortofotomapa archiwalna w tym miejscu, także po kilku próbach: nie ma tu danych z tej daty albo serwer usługi chwilowo zwraca puste obrazy.',
     );
     const retries = useMapStore.getState().timeRetries;
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));

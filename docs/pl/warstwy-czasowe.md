@@ -61,7 +61,7 @@ timeTravel:
 
 Kurtyna porównuje wybraną datę z podkładem. Dlatego podkład powinien być tego samego rodzaju co warstwa: dawne zdjęcia z dzisiejszymi zdjęciami, dawne mapy z dzisiejszą mapą.
 
-Warstwy podróży w czasie są pobierane z CORS (`crossOrigin: anonymous`), żeby przeglądarka mogła rozpoznać pusty obraz. Ich usługa musi więc odsyłać nagłówek `Access-Control-Allow-Origin` (usługi GUGiK go odsyłają).
+Warstwy podróży w czasie są pobierane z CORS (`crossOrigin: anonymous`), żeby przeglądarka mogła rozpoznać pusty obraz: taki obraz jest pobierany ponownie do 6 razy, za każdym razem z dodatkowym parametrem `RETRY`, żeby przeglądarka nie podała go ze swojej pamięci (usługa map dawnych GUGiK zwracała puste obrazy na część identycznych zapytań), dopiero potem pasek o nim mówi. Ich usługa musi więc odsyłać nagłówek `Access-Control-Allow-Origin` (usługi GUGiK go odsyłają).
 
 ### Co widzi odwiedzający
 
@@ -69,7 +69,7 @@ Narzędzie „Podróż w czasie” to przycisk w kolumnie narzędzi (na telefoni
 
 - przełącznikiem warstw, gdy jest ich więcej niż jedna;
 - suwakiem dat i przyciskami do wcześniejszej i późniejszej daty;
-- opisem tego, co widać, i podpowiedzią, gdy mapa jest za daleko, by warstwa rysowała;
+- opisem tego, co widać, i podpowiedzią, gdy mapa jest za daleko, by warstwa rysowała, z nazwą skali, od której widać wybraną datę, i przyciskiem przybliżenia do niej; gdy jedne daty są w tej skali widoczne, a inne nie (arkusze map w różnych skalach), znaczniki pod suwakiem pokazują które;
 - przyciskiem „Porównaj z aktualnymi danymi”.
 
 Suwak chodzi po datach, z których są dane, a nie po każdym miesiącu zakresu: usługa z wymiarem TIME pokazuje stan na datę (zdjęcie zrobione tego dnia albo wcześniej). Bez modułu, który zna daty w danym miejscu, suwak ma pierwszą wartość każdego roku z listy warstwy. Moduł `gugik` zawęża daty do zdjęć i arkuszy znanych w środku mapy (zob. [Wyszukiwarka i moduły](wyszukiwarka-i-moduly.md#ortho-data-zdjęcia-i-archiwum-zdjęć)).

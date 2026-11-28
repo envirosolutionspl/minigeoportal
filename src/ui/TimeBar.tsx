@@ -3,8 +3,8 @@ import { ChevronLeft, ChevronRight, Columns2, LoaderCircle, RotateCw, X, ZoomIn 
 import { clamp } from 'ol/math';
 import { config } from '@/config/runtime';
 import { t } from '@/i18n';
-import { dateText } from '@/map/format';
-import { currentTimeLayer, timeLayerDrawsAt, timeLayerReaches, timeLayers } from '@/map/timeTravel';
+import { dateText, scaleText } from '@/map/format';
+import { currentTimeLayer, timeLayerDrawsAt, timeLayerReaches, timeLayers, timeLayerVisibleFrom } from '@/map/timeTravel';
 import { PROJECTION } from '@/map/projection';
 import { timeOptions, type TimeOption } from '@/modules';
 import { valueAt, yearly, type TimeValues } from '@/services/time';
@@ -12,8 +12,9 @@ import { useMapStore } from '@/state/store';
 
 /** After the map stops, before the dates at its new centre are asked for. */
 const SETTLE_MS = 700;
-/** Scale the "zoom in" button goes to. */
+/** Scale the "zoom in" button goes to when the layer names no limit; else a little past its limit. */
 const ZOOM_SCALE = 20000;
+const ZOOM_PAST = 0.9;
 /**
  * The middle of the map is asked about on a grid of this many metres: the photos and sheets of
  * the indexes are kilometres wide, and neighbouring points share one answer, which the browser
@@ -117,6 +118,15 @@ function Bar({ id, title, spec }: { id: string; title: string; spec: TimeValues 
   const own = useMemo(() => yearly(spec.values), [spec.values]);
   const values = options?.map((o) => o.value) ?? own;
   const draws = timeLayerDrawsAt(chosen, time, named, scale);
+  /**
+   * The scale the date's sheets draw from, zoomed to and said rounded down (1:23 622 as
+   * 1:23 000), so the scale it names always shows them.
+   */
+  const from = timeLayerVisibleFrom(chosen, time, named);
+  const limited = Number.isFinite(from) && scale > from;
+  /** Per date of the module's answer, whether its sheets draw at this scale (the marks on the slider). */
+  const visible = options?.map((o) => timeLayerDrawsAt(chosen, o.value, o.layer ?? null, scale));
+  const marked = visible?.includes(true) && visible.includes(false);
   const current = values.length > 0 ? valueAt(values, time ?? spec.current ?? values[values.length - 1]) : undefined;
   const index = current ? values.indexOf(current) : -1;
   // The date in the link is one the slider holds, so what is shown and what is shared agree;
@@ -172,8 +182,10 @@ function Bar({ id, title, spec }: { id: string; title: string; spec: TimeValues 
   } else if (!draws) {
     line = (
       <>
-        {t('time.zoomHint', { title })}{' '}
-        <button type="button" onClick={() => zoomToScale(ZOOM_SCALE)} className={action}>
+        {limited && current
+          ? t('time.visibleFrom', { what: label(current), scale: scaleText(Math.floor(from / 1000) * 1000) })
+          : t('time.zoomHint', { title })}{' '}
+        <button type="button" onClick={() => zoomToScale(limited ? Math.round(from * ZOOM_PAST) : ZOOM_SCALE)} className={action}>
           <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" /> {t('info.zoomIn')}
         </button>
       </>
@@ -248,6 +260,20 @@ function Bar({ id, title, spec }: { id: string; title: string; spec: TimeValues 
             onChange={onSlide}
             className="time-slider w-full accent-[var(--accent)]"
           />
+          {/* Where some dates draw at this scale and some do not: full dots for the ones shown,
+              rings for those that need the map closer (the status line says how close). Inset by
+              half the slider's thumb, so each dot lies under its position. */}
+          {marked && (
+            <div aria-hidden="true" className="relative mx-2 h-1.5">
+              {visible!.map((shows, i) => (
+                <span
+                  key={values[i]}
+                  className={`absolute top-0 h-1.5 w-1.5 -translate-x-1/2 rounded-full ${shows ? 'bg-[var(--accent)]' : 'border border-[var(--muted)]'}`}
+                  style={{ left: `${(i / Math.max(values.length - 1, 1)) * 100}%` }}
+                />
+              ))}
+            </div>
+          )}
           <datalist id={listId}>
             {values.map((v, i) => (
               <option key={v} value={i} label={i === 0 || i === values.length - 1 ? year(v) : undefined} />

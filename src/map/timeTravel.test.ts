@@ -153,9 +153,9 @@ describe('attachTimeTravel', () => {
     expect(layer.getOpacity()).toBe(0.5);
     source.dispatchEvent('imageloaderror');
     expect(useMapStore.getState().timeStatus).toBe('error');
-    const refresh = vi.spyOn(source, 'refresh');
+    // Asked at another address, as the browser would give the same one from its memory.
     useMapStore.getState().retryTime();
-    expect(refresh).toHaveBeenCalled();
+    expect((source as ImageWMS).getParams().RETRY).toBe(1);
     source.dispatchEvent('imageloadend');
     expect(useMapStore.getState().timeStatus).toBe('idle');
     expect(layer.getOpacity()).toBe(1);
@@ -166,12 +166,23 @@ describe('attachTimeTravel', () => {
     expect((source as unknown as { crossOrigin_: string }).crossOrigin_).toBe('anonymous');
     useMapStore.getState().setTool('time');
     const image = { getImage: () => document.createElement('img') } as unknown as ImageWrapper;
+    const retry = () => (source as ImageWMS).getParams().RETRY;
+    useMapStore.getState().setTimeStatus('loading');
     blank.next = true;
+    // A blank image is asked for again six times, each at another address, still loading; the seventh is said to be blank.
+    for (let i = 0; i < 6; i++) source.dispatchEvent(new ImageSourceEvent('imageloadend', image));
+    expect(retry()).toBe(6);
+    expect(useMapStore.getState().timeStatus).toBe('loading');
     source.dispatchEvent(new ImageSourceEvent('imageloadend', image));
+    expect(retry()).toBe(6);
     expect(useMapStore.getState().timeStatus).toBe('blank');
+    // A picture ends the retries, and the count of blanks starts again.
     blank.next = false;
     source.dispatchEvent(new ImageSourceEvent('imageloadend', image));
     expect(useMapStore.getState().timeStatus).toBe('idle');
+    blank.next = true;
+    source.dispatchEvent(new ImageSourceEvent('imageloadend', image));
+    expect(retry()).toBe(7);
   });
 
   it('goes with the map', () => {

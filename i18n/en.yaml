@@ -176,9 +176,10 @@ time:
   checking: Checking which years have data here…
   none: No data at this place.
   error: 'The service of the layer {title} did not answer.'
-  blank: "No image of the layer {title} here: there is no data from this date, or the layer's service is down for a while."
+  blank: "No image of the layer {title} here, even after a few tries: there is no data from this date, or the layer's server sends blank images for a while."
   retry: Try again
   zoomHint: Zoom in to see the layer {title}.
+  visibleFrom: '{what}: shown at {scale} and closer.'
   pick: Let go to show the state as of {date}.
   compare: Compare with the present
   now: Today

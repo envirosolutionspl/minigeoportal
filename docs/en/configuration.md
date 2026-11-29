@@ -113,7 +113,7 @@ Layers over the base map.
 
 ### Layers of each kind
 
-`layers.yaml` needs only the address and the layer names. The rest (scale limits, legends, place information formats, time dimensions) the server reads from the service's capabilities: once a day, on `npm run update` and on a start with an empty data directory.
+`layers.yaml` needs only the address and the layer names. The rest (scale limits, legends, place information formats, time dimensions) the server reads from the service's capabilities: once a day (counted from when the metadata was built, so restarts do not put it off), on `npm run update`, and at the start when the data directory is empty, the metadata is over a day old or it lacks a layer of the configuration.
 
 ```yaml
 overlays:
@@ -150,7 +150,7 @@ overlays:
       - { name: '0', title: Boundaries }
 ```
 
-After adding a layer, run `npm run config:check`, then `npm run update`, so the server fetches the new service's capabilities. A restart alone does not, once the data directory exists.
+After adding a layer, run `npm run config:check`, then `npm run update`, so the server fetches the new service's capabilities at once. A single server also fetches them by itself after a restart; servers sharing the data directory (`SHARED_DATA=1`) leave that to the updater.
 
 ## Checking a configuration
 

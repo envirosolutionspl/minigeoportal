@@ -113,7 +113,7 @@ Warstwy nad podkładem.
 
 ### Warstwy każdego rodzaju
 
-W `layers.yaml` wystarczy adres i nazwy warstw. Resztę (zakresy skal, legendy, formaty informacji o miejscu, wymiary czasu) serwer odczytuje z capabilities usługi: raz na dobę, przy `npm run update` i przy starcie z pustym katalogiem danych.
+W `layers.yaml` wystarczy adres i nazwy warstw. Resztę (zakresy skal, legendy, formaty informacji o miejscu, wymiary czasu) serwer odczytuje z capabilities usługi: raz na dobę (licząc od zbudowania metadanych, więc restarty tego nie odsuwają), przy `npm run update` oraz przy starcie, gdy katalog danych jest pusty, metadane mają ponad dobę albo brakuje w nich warstwy z konfiguracji.
 
 ```yaml
 overlays:
@@ -150,7 +150,7 @@ overlays:
       - { name: '0', title: Granice }
 ```
 
-Po dodaniu warstwy uruchom `npm run config:check`, a potem `npm run update`, żeby serwer pobrał capabilities nowej usługi. Sam restart tego nie zrobi, gdy katalog danych już istnieje.
+Po dodaniu warstwy uruchom `npm run config:check`, a potem `npm run update`, żeby serwer od razu pobrał capabilities nowej usługi. Pojedynczy serwer pobierze je też sam po restarcie; serwery ze wspólnym katalogiem danych (`SHARED_DATA=1`) zostawiają to updaterowi.
 
 ## Sprawdzanie konfiguracji
 

@@ -3,7 +3,7 @@ import { serve } from '@hono/node-server';
 import type { Context } from 'hono';
 import { alertOnCrash, alertsTo, critical } from './alerts.ts';
 import { createApp, serveBuilt } from './app.ts';
-import { CACHE_FILE, readCache, refreshCache, startingCache } from './cache.ts';
+import { CACHE_FILE, readCache, refreshCache, refreshDueIn, startingCache } from './cache.ts';
 import { mailerFromEnv } from './report.ts';
 import * as modules from './modules/index.ts';
 import { config, production } from './config.ts';
@@ -36,9 +36,11 @@ await follow(CACHE_FILE, async () => {
   capabilities = (await readCache()) ?? capabilities;
 });
 
-// A single instance refreshes its caches once a day itself; instances sharing the data directory
+// A single instance refreshes its caches once a day itself, the first time when the metadata it
+// started with is due (being built already, it is not); instances sharing the data directory
 // leave that to the updater.
 if (!config.sharedData) {
+  const day = 24 * 60 * 60 * 1000;
   repeat(
     async () => {
       try {
@@ -48,8 +50,9 @@ if (!config.sharedData) {
         await critical('Data refresh failed', e);
       }
     },
-    24 * 60 * 60 * 1000,
+    day,
     'refresh',
+    capabilities.generatedAt ? refreshDueIn(site.defaults, capabilities, day) : day,
   );
 }
 

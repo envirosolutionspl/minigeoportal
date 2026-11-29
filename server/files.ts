@@ -42,17 +42,23 @@ export async function follow(file: string, read: () => Promise<void>, everyMs = 
 }
 
 /**
- * Runs `task` every `everyMs`, never twice at once: a slow run (the catalog checks every service)
- * makes the next one wait for the following turn.
+ * Runs `task` every `everyMs`, the first time after `firstMs` (a whole turn unless said), never
+ * twice at once: a slow run (the catalog checks every service) makes the next one wait for the
+ * following turn.
  */
-export function repeat(task: () => Promise<void>, everyMs: number, label: string): () => void {
+export function repeat(task: () => Promise<void>, everyMs: number, label: string, firstMs = everyMs): () => void {
   let running = false;
-  const timer = setInterval(async () => {
+  const run = async () => {
     if (running) return;
     running = true;
     await task().catch((e: unknown) => console.warn(`${label}: ${errorMessage(e)}`));
     running = false;
-  }, everyMs);
+  };
+  let timer = setTimeout(() => {
+    timer = setInterval(run, everyMs);
+    timer.unref();
+    void run();
+  }, firstMs);
   timer.unref();
   return () => clearInterval(timer);
 }

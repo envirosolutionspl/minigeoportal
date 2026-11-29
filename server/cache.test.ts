@@ -60,3 +60,25 @@ describe('startingCache', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe('refreshDueIn', () => {
+  const day = 24 * 3600 * 1000;
+  const now = Date.parse('2026-11-28T12:00:00Z');
+  const ids = [...defaults.layers.overlays, ...defaults.map.tileServices.filter((t) => t.kind === 'wmts')].map((s) => s.id);
+  const known = (generatedAt: string, without?: string) => ({
+    generatedAt,
+    services: Object.fromEntries(
+      ids.filter((id) => id !== without).map((id) => [id, { kind: 'error' as const, fetchedAt: generatedAt, error: 'x' }]),
+    ),
+  });
+
+  it('waits until the metadata turns a day old, counted from when it was built, not from the start', () => {
+    expect(cache.refreshDueIn(defaults, known('2026-11-28T06:00:00Z'), day, now)).toBe(18 * 3600 * 1000);
+    expect(cache.refreshDueIn(defaults, known('2026-11-16T07:54:08Z'), day, now)).toBe(0);
+    expect(cache.refreshDueIn(defaults, known('seed'), day, now)).toBe(0);
+  });
+
+  it('is due at once when the configuration has a service the metadata does not know', () => {
+    expect(cache.refreshDueIn(defaults, known('2026-11-28T11:00:00Z', ids[0]), day, now)).toBe(0);
+  });
+});

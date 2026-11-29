@@ -85,4 +85,20 @@ describe('repeat', () => {
     warn.mockRestore();
     vi.useRealTimers();
   });
+
+  it('runs the first time when told, then every turn', async () => {
+    vi.useFakeTimers();
+    const task = vi.fn<() => Promise<void>>().mockResolvedValue();
+    const stop = repeat(task, 1000, 'refresh', 0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(task).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(task).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(task).toHaveBeenCalledTimes(2);
+    stop();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(task).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
 });

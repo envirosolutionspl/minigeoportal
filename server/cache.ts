@@ -33,6 +33,19 @@ export async function refreshCache(config: ClientConfig): Promise<CapabilitiesCa
 }
 
 /**
+ * How long until the metadata should be built again: at once when it lacks a service the
+ * configuration has (one added since) or was built more than `everyMs` ago, else when it turns
+ * that old. Counted from the metadata, not from the start, so a server restarted more often than
+ * that still refreshes it.
+ */
+export function refreshDueIn(config: ClientConfig, cache: CapabilitiesCache, everyMs: number, now = Date.now()): number {
+  const ids = [...config.layers.overlays, ...config.map.tileServices.filter((t) => t.kind === 'wmts')].map((s) => s.id);
+  if (ids.some((id) => !(id in cache.services))) return 0;
+  const age = now - Date.parse(cache.generatedAt);
+  return Number.isNaN(age) ? 0 : Math.max(0, everyMs - age);
+}
+
+/**
  * The metadata the server starts with: from disk (or the seed), else none for now. Nothing waits
  * for the upstream servers before the server listens: a single instance builds the cache in the
  * background and hands it over through `onBuilt`; instances sharing the data directory leave that

@@ -12,6 +12,7 @@ search:
     unavailable:
       parcels: the parcel search (ULDK)
       addresses: the address search (UUG)
+      points: the search of address points (PRG)
       names: the search of place and object names (PRNG)
       units: the search of administrative units (PRG)
 

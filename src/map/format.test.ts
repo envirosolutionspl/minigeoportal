@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { fromLonLat } from 'ol/proj';
 import '@/map/projection';
-import { coordinateBar, coordinateTexts, dateText, directionsUrl, formatArea, formatCoordinate, formatLength } from './format';
+import {
+  coordinateBar,
+  coordinateTexts,
+  dateText,
+  directionsUrl,
+  formatArea,
+  formatCoordinate,
+  formatLength,
+  streetViewUrl,
+} from './format';
 import { parseCoordinates } from '@/search/coordinates';
 
 // Intl in pl-PL groups with a narrow no-break space; compare with plain spaces.
@@ -65,6 +74,9 @@ describe('coordinateTexts', () => {
   it('leads Google Maps to the same latitude and longitude', () => {
     expect(directionsUrl(fromLonLat([21.0067, 52.2318], 'EPSG:2180'))).toBe(
       'https://www.google.com/maps/dir/?api=1&destination=52.231800%2C21.006700',
+    );
+    expect(streetViewUrl(fromLonLat([21.0067, 52.2318], 'EPSG:2180'))).toBe(
+      'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=52.231800%2C21.006700',
     );
   });
 });

@@ -125,6 +125,31 @@ describe('copy link', () => {
     expect(screen.getByText('Skopiowano link do tego widoku mapy.')).toBeTruthy();
   });
 
+  it('opens the sharing sheet of a touch device instead; a sheet closed without a choice says nothing, a refusal copies', async () => {
+    const writeText = vi.fn(async () => {});
+    const share = vi.fn(async (_data: ShareData) => {});
+    vi.stubGlobal('navigator', { ...navigator, share, clipboard: { writeText } });
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: coarse)',
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    render(<TopBar />);
+    const button = screen.getByRole('button', { name: 'Udostępnij ten widok mapy' });
+    await act(async () => fireEvent.click(button));
+    expect(share).toHaveBeenCalledWith({
+      title: 'MiniGeoportal',
+      url: expect.stringContaining(`${location.origin}${location.pathname}?x=`),
+    });
+    share.mockRejectedValueOnce(new DOMException('closed', 'AbortError'));
+    await act(async () => fireEvent.click(button));
+    expect(writeText).not.toHaveBeenCalled();
+    share.mockRejectedValueOnce(new DOMException('refused', 'NotAllowedError'));
+    await act(async () => fireEvent.click(button));
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Skopiowano link do tego widoku mapy.')).toBeTruthy();
+  });
+
   it('shows the link to copy by hand when the clipboard is not available', async () => {
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: async () => Promise.reject(new Error('denied')) } });
     render(<TopBar />);

@@ -72,6 +72,10 @@ describe('ParcelSearch', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Szukaj działki' }));
     await waitFor(() => expect(screen.getByText('Działka 22/1')).toBeTruthy());
     expect(useMapStore.getState().focus).toMatchObject({ wkt: 'POLYGON((0 0,1 0,1 1,0 0))', persist: true });
+    // The report of this very parcel, by its id: a point could fall into its neighbour.
+    expect((screen.getByRole('link', { name: /Raport o działce/ }) as HTMLAnchorElement).href).toBe(
+      'https://mapy.geoportal.gov.pl/imap/parcelInfo/index3_a.html?parcelId=141708_2.0021.22%2F1',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Wyczyść i zamknij' }));
     expect(useMapStore.getState().focus).toBeNull();
     expect(onClose).toHaveBeenCalled();

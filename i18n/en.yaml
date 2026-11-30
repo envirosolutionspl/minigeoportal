@@ -30,6 +30,7 @@ mapMenu:
   copySystem: Copy coordinates ({system})
   copyWgs84: Copy coordinates (WGS 84)
   directions: Directions to this place in Google Maps
+  streetView: See this place in Google Street View
   copied: 'Copied: {text}'
 
 tools:
@@ -42,6 +43,7 @@ tools:
   profile: Terrain profile
   link: Copy a link to this map view
   linkCopied: Link to this map view copied.
+  share: Share this map view
   print: Print the map
   about: About
   more: More
@@ -127,6 +129,7 @@ info:
   title: About this place
   loading: Loading information about the place…
   ready: Information about the place is ready.
+  copy: 'Copy: {label}'
   noLayers: Switch on a layer to see information about this place.
   openLayers: Open the layers
   zoomInHint: The layer {title} gives information about a place from scale {scale}. Zoom in to see it.

@@ -1,5 +1,5 @@
 import { Loaded } from './Loaded';
-import { Bug, ExternalLink, Layers, LoaderCircle, MapPin, ZoomIn, ZoomOut } from 'lucide-react';
+import { Bug, Copy, ExternalLink, Layers, LoaderCircle, MapPin, ZoomIn, ZoomOut } from 'lucide-react';
 import { formatCoordinate, scaleText } from '@/map/format';
 import { config, selectedSublayers } from '@/config/runtime';
 import { infoFooter, infoHeader, type InfoPart } from '@/modules';
@@ -10,13 +10,33 @@ import { useMapStore } from '@/state/store';
 import { useReport } from './ReportDialog';
 import { NewTab } from './NewTab';
 import { CloseButton } from './CloseButton';
+import { useNotice } from './Notice';
 import { t } from '@/i18n';
+
+/**
+ * Fields people paste elsewhere (the id of a parcel into a land register form) get a button to copy them.
+ * shortcut: told by the label the services give, upgrade to a setting of the layer when a service names its ids otherwise.
+ */
+const COPIED = /^(identyfikator|identifier)/i;
+/** As the copy of coordinates (MapMenu.tsx): an expected confirmation goes soon. */
+const COPIED_MS = 2000;
 
 /** Results of a map click: one section per queried overlay. */
 export function InfoPanel() {
   const query = useInfoStore((s) => s.query);
   const close = useInfoStore((s) => s.close);
+  const { say, notice } = useNotice();
   if (!query) return null;
+
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      say(t('mapMenu.copied', { text }), COPIED_MS);
+    } catch {
+      // No clipboard access (e.g. an insecure page): the text is shown to copy by hand.
+      say(text);
+    }
+  };
 
   const loading = query.services.some((id) => query.results[id]?.status === 'loading');
 
@@ -44,7 +64,7 @@ export function InfoPanel() {
         {query.services.length === 0 ? (
           <NoAnswer />
         ) : (
-          query.services.map((id) => <ServiceResult key={id} id={id} result={query.results[id]} />)
+          query.services.map((id) => <ServiceResult key={id} id={id} result={query.results[id]} onCopy={copy} />)
         )}
       </div>
       <Parts parts={infoFooter} coordinate={query.coordinate} />
@@ -61,6 +81,7 @@ export function InfoPanel() {
           <Bug className="h-3.5 w-3.5" aria-hidden="true" /> {t('info.report')}
         </button>
       </footer>
+      {notice}
     </section>
   );
 }
@@ -112,7 +133,7 @@ function NoAnswer() {
   );
 }
 
-function ServiceResult({ id, result }: { id: string; result: InfoResult | undefined }) {
+function ServiceResult({ id, result, onCopy }: { id: string; result: InfoResult | undefined; onCopy(text: string): void }) {
   const def = overlayDef(id);
   if (!def || !result) return null;
   return (
@@ -135,12 +156,12 @@ function ServiceResult({ id, result }: { id: string; result: InfoResult | undefi
         </p>
       )}
       {result.status === 'done' && result.records.length === 0 && <p className="text-sm text-[var(--muted)]">{t('info.empty')}</p>}
-      {result.status === 'done' && result.records.map((r, i) => <RecordView key={i} record={r} />)}
+      {result.status === 'done' && result.records.map((r, i) => <RecordView key={i} record={r} onCopy={onCopy} />)}
     </div>
   );
 }
 
-function RecordView({ record }: { record: InfoRecord }) {
+function RecordView({ record, onCopy }: { record: InfoRecord; onCopy(text: string): void }) {
   return (
     <div className="mb-2 rounded-xl bg-[var(--field)] px-3 py-2 last:mb-0">
       {record.title && <p className="mb-1 text-sm font-medium">{record.title}</p>}
@@ -161,6 +182,18 @@ function RecordView({ record }: { record: InfoRecord }) {
                 </a>
               ) : (
                 f.value
+              )}
+              {!f.href && COPIED.test(f.label) && (
+                <button
+                  type="button"
+                  onClick={() => onCopy(f.value)}
+                  aria-label={t('info.copy', { label: f.label })}
+                  title={t('info.copy', { label: f.label })}
+                  // The row keeps its height: the button reaches past the line, not the line to the button.
+                  className="-my-1.5 ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full align-middle text-[var(--accent)] hover:bg-[var(--hover)]"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
               )}
             </dd>
           </div>

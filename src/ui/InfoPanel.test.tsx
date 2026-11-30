@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { InfoPanel } from './InfoPanel';
 import { useInfoStore } from '@/state/info';
@@ -156,6 +156,29 @@ describe('InfoPanel', () => {
     expect((screen.getByRole('link', { name: /Pobierz/ }) as HTMLAnchorElement).href).toBe('https://x/r');
     expect(screen.getByText('Brak danych w tym miejscu.')).toBeTruthy();
     expect(screen.getByText(/Nie udało się pobrać danych.*Spróbuj ponownie za chwilę/)).toBeTruthy();
+  });
+
+  it('copies the id of a parcel with one click and says so; other fields have no button', async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+    const store = useInfoStore.getState();
+    store.start(point, ['kieg']);
+    store.resolve(point, 'kieg', {
+      status: 'done',
+      records: [
+        {
+          fields: [
+            { label: 'Identyfikator działki', value: '141708_2.0021.22/1' },
+            { label: 'Numer działki', value: '22/1' },
+          ],
+        },
+      ],
+    });
+    render(<InfoPanel />);
+    expect(screen.getAllByRole('button', { name: /^Kopiuj:/ })).toHaveLength(1);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Kopiuj: Identyfikator działki' })));
+    expect(writeText).toHaveBeenCalledWith('141708_2.0021.22/1');
+    expect(screen.getByText('Skopiowano: 141708_2.0021.22/1')).toBeTruthy();
   });
 
   it('ignores answers for an earlier click', () => {

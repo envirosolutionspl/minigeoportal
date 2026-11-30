@@ -79,6 +79,12 @@ export function directionsUrl(coordinate: number[]): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
 }
 
+/** The street-level photos of Google Maps nearest to the point; its map there where it has none. */
+export function streetViewUrl(coordinate: number[]): string {
+  const [lon, lat] = toLonLat(coordinate, PROJECTION);
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)}%2C${lon.toFixed(6)}`;
+}
+
 /** Length in metres, as metres below a kilometre. */
 export function formatLength(metres: number): string {
   return metres < 1000 ? `${one.format(metres)} m` : `${two.format(metres / 1000)} km`;

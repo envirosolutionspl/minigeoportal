@@ -21,7 +21,7 @@ describe('MapMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('offers the three actions, the first one focused', () => {
+  it('offers the four actions, the first one focused', () => {
     render(<MapMenu />);
     open();
     const items = screen.getAllByRole('menuitem');
@@ -29,6 +29,7 @@ describe('MapMenu', () => {
       'Kopiuj współrzędne (PL-1992)',
       'Kopiuj współrzędne (WGS 84)',
       'Prowadź do tego miejsca w Google Maps (otwiera się w nowej karcie)',
+      'Zobacz to miejsce w Google Street View (otwiera się w nowej karcie)',
     ]);
     expect(document.activeElement).toBe(items[0]);
   });
@@ -98,6 +99,14 @@ describe('MapMenu', () => {
     expect(link.target).toBe('_blank');
   });
 
+  it('shows the place in Google Street View, in a new tab', () => {
+    render(<MapMenu />);
+    open();
+    const link = screen.getByRole('menuitem', { name: /Street View/ }) as HTMLAnchorElement;
+    expect(link.href).toMatch(/^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=52\.\d{6}%2C21\.\d{6}$/);
+    expect(link.target).toBe('_blank');
+  });
+
   it('moves with the arrow keys and closes with Escape, giving the focus back to the map it was opened from', () => {
     const map = document.createElement('div');
     map.id = 'map';
@@ -110,8 +119,9 @@ describe('MapMenu', () => {
     expect(document.activeElement).toBe(items[1]);
     fireEvent.keyDown(items[1], { key: 'ArrowUp' });
     fireEvent.keyDown(items[0], { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(items[2]);
-    fireEvent.keyDown(items[2], { key: 'Escape' });
+    // Up from the first item goes round to the last.
+    expect(document.activeElement).toBe(items.at(-1));
+    fireEvent.keyDown(items.at(-1)!, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(map);
     map.remove();

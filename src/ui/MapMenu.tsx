@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Copy, Navigation } from 'lucide-react';
+import { Copy, Navigation, PersonStanding } from 'lucide-react';
 import { config } from '@/config/runtime';
-import { coordinateTexts, directionsUrl, formatCoordinate } from '@/map/format';
+import { coordinateTexts, directionsUrl, formatCoordinate, streetViewUrl } from '@/map/format';
 import { useMapMenu } from '@/state/mapMenu';
 import { t } from '@/i18n';
 import { useNotice } from './Notice';
@@ -15,7 +15,7 @@ const COPIED_MS = 2000;
 
 /**
  * Context menu of a place on the map (map/contextMenu.ts opens it): its coordinates to copy in
- * the map's system and in WGS 84, and directions to it in Google Maps. A menu as the pattern
+ * the map's system and in WGS 84, directions to it and its street view in Google Maps. A menu as the pattern
  * describes it: the first item takes the focus, arrow keys move, Escape and Tab close.
  */
 export function MapMenu() {
@@ -123,6 +123,19 @@ export function MapMenu() {
             >
               <Navigation className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               {t('mapMenu.directions')}
+              <NewTab />
+            </a>
+            <a
+              role="menuitem"
+              tabIndex={-1}
+              href={streetViewUrl(at.coordinate)}
+              target="_blank"
+              rel="noopener"
+              onClick={() => leave(false)}
+              className={item}
+            >
+              <PersonStanding className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+              {t('mapMenu.streetView')}
               <NewTab />
             </a>
           </div>

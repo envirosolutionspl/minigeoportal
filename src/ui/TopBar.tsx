@@ -18,6 +18,7 @@ import {
   Route,
   Ruler,
   Search,
+  Share2,
   SquareDashed,
   SquareDashedMousePointer,
   X,
@@ -196,9 +197,21 @@ export function TopBar() {
     clearFocus();
   };
 
-  /** Link to this view with the base map and the layers that are on, ready to paste. */
+  /** A touch device has its own sheet for sharing (messages, mail, copy); on a computer the link is copied, one step less. */
+  const shares = typeof navigator.share === 'function' && window.matchMedia?.('(pointer: coarse)').matches;
+
+  /** Link to this view with the base map and the layers that are on: shared, or ready to paste. */
   const copyLink = async () => {
     const link = linkFor(urlState(useMapStore.getState()));
+    if (shares) {
+      try {
+        await navigator.share({ title: APP_NAME, url: link });
+        return;
+      } catch (e) {
+        // The sheet closed without a choice: nothing to say. Any other refusal: the link is copied.
+        if ((e as Error).name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(link);
       say(t('tools.linkCopied'));
@@ -248,7 +261,7 @@ export function TopBar() {
       ? [{ label: t('tools.parcels'), icon: SquareDashedMousePointer, active: tool === 'parcels', onClick: toggleParcels }]
       : []),
     ...(timeTravel ? [{ label: t('time.tool'), icon: History, active: tool === 'time', onClick: toggleTime }] : []),
-    { label: t('tools.link'), icon: Link2, onClick: () => void copyLink() },
+    { label: t(shares ? 'tools.share' : 'tools.link'), icon: shares ? Share2 : Link2, onClick: () => void copyLink() },
     // No printing on a phone: the printed frame and the paper cannot be set well on its screen.
     { label: t('tools.print'), icon: Printer, active: tool === 'print', onClick: togglePrint, only: 'desktop' },
     // The whole area has its own map button on a computer (MapView.tsx), which phones leave out.

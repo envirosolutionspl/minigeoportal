@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { create } from 'zustand';
-import { LoaderCircle, SquareDashed, SquareDashedMousePointer, X } from 'lucide-react';
+import { FileText, LoaderCircle, SquareDashed, SquareDashedMousePointer, X } from 'lucide-react';
 import { dictionary, parcelInPrecinct, type DictEntry, type DictLevel } from './dictionaries';
 import type { SearchHit } from '@/search/provider';
 import { useMapStore } from '@/state/store';
@@ -10,6 +10,8 @@ import { zoomForScale } from '@/map/projection';
 import { useAbortable } from '@/ui/useAbortable';
 import { t } from '@/i18n';
 import { PARCEL_SCALE } from './geocoder';
+import { parcelReportUrl } from './parcelReport';
+import { track } from '@/analytics';
 
 interface Choice {
   woj?: string;
@@ -86,6 +88,19 @@ export function ParcelSearch({ onClose }: { onClose(): void }) {
           <p className="text-sm font-semibold">{shown.label}</p>
           <p className="truncate text-xs text-[var(--muted)]">{shown.detail}</p>
         </div>
+        {shown.id && (
+          <a
+            href={parcelReportUrl(shown.id)}
+            target="_blank"
+            rel="noopener"
+            onClick={() => track('parcel-report')}
+            aria-label={`${t('info.parcelReport')} ${t('info.parcelReportHint')}`}
+            title={t('info.parcelReport')}
+            className="rounded-full p-2.5 text-[var(--accent)] hover:bg-[var(--hover)]"
+          >
+            <FileText className="h-4 w-4" aria-hidden="true" />
+          </a>
+        )}
         {parcelLookup && shown.id && (
           <button
             type="button"

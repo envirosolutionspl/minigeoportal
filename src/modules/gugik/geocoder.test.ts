@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildingAt, findParcels, placeOutline, search, stripSrid, unitLabel, unitOutline } from './geocoder';
 import { clearUnitNames } from './units';
 import { stubFetch } from '@/test/helpers';
+import { toLonLat } from 'ol/proj';
+import { PROJECTION } from '@/map/projection';
+import { useMapStore } from '@/state/store';
 
 // A failing test with fake timers must not leave them to the next one.
 afterEach(() => vi.useRealTimers());
@@ -274,13 +277,13 @@ describe('search with the full-text place index', () => {
     expect(calls.some((c) => c.includes('/api/dict/jednostki'))).toBe(false);
   });
 
-  it('does not ask the full-text index for addresses or parcel numbers', async () => {
+  it('asks the full-text index for address points only, not for names, when the query has a number', async () => {
     const { calls } = stubFetch([
       ['services.gugik.gov.pl/uug', UUG_ADDRESS],
       ['/api/dict/jednostki', UNITS],
     ]);
     await search('Kraków, Rynek Główny 1', signal());
-    expect(calls.some((c) => c.includes('capap'))).toBe(false);
+    expect(calls.filter((c) => c.includes('capap')).map((c) => new URL(c).searchParams.get('idx'))).toEqual(['pkt']);
   });
 
   it('keeps one hit for a place both sources know', async () => {
@@ -292,6 +295,99 @@ describe('search with the full-text place index', () => {
     ]);
     const hits = await search('gorzów', signal());
     expect(hits.map((h) => h.label)).toEqual(['Gorzów Wielkopolski', 'Gorzów']);
+  });
+});
+
+describe('search for address points', () => {
+  const NO_ADDRESS = { type: 'address', 'found objects': 15, results: null };
+  const point = (xy: [number, number], properties: object) => ({
+    properties,
+    geometry: { type: 'Point', coordinates: toLonLat(xy, PROJECTION) },
+  });
+  const POLNA = { miejsc_nazwa: 'Wiązowna', ul_nazwa_glowna: 'Polna', gm_idteryt: '1417082' };
+  const FTS_POLNA = {
+    features: [
+      point([657085.91, 482510.02], { ...POLNA, pkt_numer: '31C' }),
+      point([657070, 482500], { ...POLNA, pkt_numer: '31B' }),
+      point([657060, 482490], { ...POLNA, pkt_numer: '31' }),
+    ],
+  };
+
+  it('finds an address typed without a comma or street first, which the geocoder does not answer', async () => {
+    for (const query of ['Wiązowna Polna 31C', 'polna 31c wiązowna', 'Polna 31C, Wiązowna']) {
+      stubFetch([
+        ['services.gugik.gov.pl/uug', NO_ADDRESS],
+        ['idx=pkt', FTS_POLNA],
+        ['/api/dict/jednostki', UNITS],
+      ]);
+      const hits = await search(query, signal());
+      // The loose matches of the full-text search (31B, 31) are left out.
+      expect(hits.map((h) => [h.kind, h.label, h.detail])).toEqual([['address', 'Polna 31C', 'Wiązowna, pow. otwocki']]);
+      expect(hits[0].center![0]).toBeCloseTo(657085.91, 1);
+      expect(hits[0].center![1]).toBeCloseTo(482510.02, 1);
+    }
+  });
+
+  it('tells the full-text search what the map shows, so the points there come first', async () => {
+    const asked = async () => {
+      const { calls } = stubFetch([['idx=pkt', FTS_POLNA]]);
+      await search('Polna 31C', signal());
+      return new URL(calls.find((c) => c.includes('idx=pkt'))!).searchParams;
+    };
+    // Before the map has drawn there is no view to prefer.
+    expect((await asked()).has('bbox')).toBe(false);
+    useMapStore.setState({ center: [657040, 482510], scale: 10000 });
+    try {
+      const params = await asked();
+      expect(params.get('bboxm')).toBe('soft');
+      // West, south, east, north in degrees, around the centre of the map (Wiązowna).
+      const [west, south, east, north] = params.get('bbox')!.split(',').map(Number);
+      expect((west + east) / 2).toBeCloseTo(21.298, 2);
+      expect((south + north) / 2).toBeCloseTo(52.186, 2);
+      expect(east - west).toBeGreaterThan(0.01);
+      expect(north - south).toBeGreaterThan(0.01);
+    } finally {
+      useMapStore.setState({ scale: Infinity });
+    }
+  });
+
+  it('keeps one hit for an address both sources know', async () => {
+    const uug = {
+      type: 'address',
+      results: { 1: { city: 'Wiązowna', street: 'Polna', number: '31C', teryt: '141708', x: '657085.91', y: '482510.02' } },
+    };
+    stubFetch([
+      ['services.gugik.gov.pl/uug', uug],
+      ['idx=pkt', FTS_POLNA],
+      ['/api/dict/jednostki', UNITS],
+    ]);
+    expect((await search('Wiązowna, Polna 31C', signal())).map((h) => h.label)).toEqual(['Polna 31C']);
+  });
+
+  it('names a house in a village without streets by the village, and a street with all parts of its name', async () => {
+    stubFetch([
+      [
+        'idx=pkt',
+        {
+          features: [
+            point([660000, 480000], { miejsc_nazwa: 'Glinianka', ul_nazwa_glowna: null, pkt_numer: '12', gm_idteryt: '1417082' }),
+            point([640000, 490000], {
+              miejsc_nazwa: 'Warszawa',
+              ul_nazwa_przed1: 'gen.',
+              ul_nazwa_czesc: 'Stanisława',
+              ul_nazwa_glowna: 'Maczka',
+              pkt_numer: '12',
+            }),
+            { properties: { miejsc_nazwa: 'Bez punktu', pkt_numer: '12' } },
+          ],
+        },
+      ],
+      ['/api/dict/jednostki', UNITS],
+    ]);
+    expect((await search('Glinianka 12', signal())).map((h) => [h.label, h.detail])).toEqual([
+      ['Glinianka 12', 'gm. Wiązowna, pow. otwocki'],
+      ['gen. Stanisława Maczka 12', 'Warszawa'],
+    ]);
   });
 });
 

@@ -31,6 +31,7 @@ mapMenu:
   copySystem: Kopiuj współrzędne ({system})
   copyWgs84: Kopiuj współrzędne (WGS 84)
   directions: Prowadź do tego miejsca w Google Maps
+  streetView: Zobacz to miejsce w Google Street View
   copied: 'Skopiowano: {text}'
 
 tools:
@@ -43,6 +44,7 @@ tools:
   profile: Profil terenu
   link: Kopiuj link do tego widoku mapy
   linkCopied: Skopiowano link do tego widoku mapy.
+  share: Udostępnij ten widok mapy
   print: Drukuj mapę
   about: O serwisie
   more: Więcej
@@ -126,6 +128,7 @@ info:
   title: Informacje o miejscu
   loading: Wczytuję informacje o miejscu…
   ready: Informacje o miejscu są gotowe.
+  copy: 'Kopiuj: {label}'
   noLayers: Włącz warstwę, aby zobaczyć informacje o tym miejscu.
   openLayers: Otwórz warstwy
   zoomInHint: Warstwa {title} podaje informacje o miejscu od skali {scale}. Przybliż mapę, aby je zobaczyć.

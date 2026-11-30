@@ -12,6 +12,7 @@ search:
     unavailable:
       parcels: wyszukiwarka działek (ULDK)
       addresses: wyszukiwarka adresów (UUG)
+      points: wyszukiwarka punktów adresowych (PRG)
       names: wyszukiwarka nazw miejscowości i obiektów (PRNG)
       units: wyszukiwarka jednostek administracyjnych (PRG)
 

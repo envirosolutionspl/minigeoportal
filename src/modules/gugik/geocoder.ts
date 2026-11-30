@@ -1,5 +1,6 @@
-import { fromLonLat } from 'ol/proj';
-import { PROJECTION } from '@/map/projection';
+import { fromLonLat, toLonLat } from 'ol/proj';
+import { PROJECTION, scaleToResolution } from '@/map/projection';
+import { useMapStore } from '@/state/store';
 import { unitNames, type UnitHit, type UnitNames, type UnitLevel } from './units';
 import { normalize } from '@/services/text';
 import type { HitKind, SearchHit, SearchResults } from '@/search/provider';
@@ -8,8 +9,9 @@ import { t } from '@/i18n';
 
 /**
  * Search across GUGiK services: addresses, streets and exact place names from the universal
- * geocoder (UUG); places and physiographic objects (rivers, lakes, peaks) by the beginning of
- * their name from the geoportal full-text search (FTS, the search box of geoportal.gov.pl);
+ * geocoder (UUG); address points in any order of words, places and physiographic objects (rivers,
+ * lakes, peaks) by the beginning of their name from the geoportal full-text search (FTS, the
+ * search box of geoportal.gov.pl);
  * voivodeships, counties and municipalities from the PRG lists cached by the backend; parcels
  * from the parcel location service (ULDK). Every hit carries its geometry, or a way to fetch
  * it, so the map can zoom to it and outline it.
@@ -116,8 +118,8 @@ const communeName = (s?: string | null) => s?.replace(/-gmina .*$/, '') ?? '';
  * The geocoder finds only exact names ("Gorzów" but not "Gorzów Wielkopolski"); the full-text
  * search matches loosely ("Gorzków" for "gorzów"), so its hits are filtered by name prefix.
  */
-async function ftsFeatures<P>(query: string, index: 'prngjo' | 'prngof', signal: AbortSignal) {
-  const params = new URLSearchParams({ f: 'geojson', q: query, idx: index, cnt: '50', offs: '0' });
+async function ftsFeatures<P>(query: string, index: 'prngjo' | 'prngof' | 'pkt', signal: AbortSignal, more: Record<string, string> = {}) {
+  const params = new URLSearchParams({ f: 'geojson', q: query, idx: index, cnt: '50', offs: '0', ...more });
   const res = await fetch(`${FTS}?${params}`, { signal });
   if (!res.ok) return [];
   const data = (await res.json()) as { features?: { properties: P; geometry?: { type: string; coordinates: number[] | number[][] } }[] };
@@ -157,6 +159,64 @@ async function fts(query: string, signal: AbortSignal): Promise<GugikHit[]> {
     .sort((a, b) => a.rank - b.rank)
     .map(({ rank: _, ...hit }) => hit);
 }
+
+interface FtsAddress {
+  pkt_numer?: string | null;
+  miejsc_nazwa?: string | null;
+  ul_nazwa_przed1?: string | null;
+  ul_nazwa_przed2?: string | null;
+  ul_nazwa_czesc?: string | null;
+  ul_nazwa_glowna?: string | null;
+  gm_idteryt?: string | null;
+}
+
+const MAX_POINTS = 5;
+
+/**
+ * The part of the map on screen as "west,south,east,north" in degrees, which the full-text
+ * search takes: a square around the centre as wide as the longer side of the window.
+ */
+function viewBox(): string | undefined {
+  const { center, scale } = useMapStore.getState();
+  // No scale before the map has drawn.
+  if (!Number.isFinite(scale)) return undefined;
+  const half = (scaleToResolution(scale) * Math.max(window.innerWidth, window.innerHeight)) / 2;
+  const [west, south] = toLonLat([center[0] - half, center[1] - half], PROJECTION);
+  const [east, north] = toLonLat([center[0] + half, center[1] + half], PROJECTION);
+  return [west, south, east, north].map((v) => v.toFixed(5)).join(',');
+}
+
+/**
+ * Address points from the geoportal full-text search, which takes the words in any order and
+ * without a comma ("Polna 31C Wiązowna"); the geocoder answers only "place, street number".
+ * The search matches loosely (31B for 31C), so only points with a number of the query stay.
+ * Points on screen come first ("soft": the others follow), so "Polna 12" finds the one nearby.
+ */
+async function addressPoints(query: string, signal: AbortSignal): Promise<GugikHit[]> {
+  const words = new Set(normalize(query).split(/[\s,]+/));
+  const bbox = viewBox();
+  return (await ftsFeatures<FtsAddress>(query, 'pkt', signal, bbox ? { bbox, bboxm: 'soft' } : {}))
+    .flatMap((f) => {
+      const p = f.properties;
+      if (f.geometry?.type !== 'Point' || !p.pkt_numer || !p.miejsc_nazwa || !words.has(normalize(p.pkt_numer))) return [];
+      const [e, n] = fromLonLat(f.geometry.coordinates as number[], PROJECTION);
+      const street = [p.ul_nazwa_przed1, p.ul_nazwa_przed2, p.ul_nazwa_czesc, p.ul_nazwa_glowna].filter(Boolean).join(' ');
+      return [
+        {
+          kind: 'address' as const,
+          label: `${street || p.miejsc_nazwa} ${p.pkt_numer}`,
+          detail: street ? p.miejsc_nazwa : undefined,
+          center: [e, n] as [number, number],
+          teryt: p.gm_idteryt?.slice(0, 6),
+        },
+      ];
+    })
+    .slice(0, MAX_POINTS);
+}
+
+/** Two sources place one address a few centimetres apart; another address is metres away. */
+const sameSpot = (a: GugikHit, b: GugikHit) =>
+  !!a.center && !!b.center && Math.hypot(a.center[0] - b.center[0], a.center[1] - b.center[1]) < 2;
 
 interface FtsNature {
   NAZWAGLOWNA?: string;
@@ -336,7 +396,7 @@ function giveUpAfter(ms: number): AbortSignal {
 }
 
 /** The services the search asks, by the name the results give one that did not answer. */
-type Source = 'parcels' | 'addresses' | 'names' | 'units';
+type Source = 'parcels' | 'addresses' | 'points' | 'names' | 'units';
 
 export async function search(query: string, signal: AbortSignal): Promise<SearchResults & GugikHit[]> {
   const q = query.trim();
@@ -350,6 +410,8 @@ export async function search(query: string, signal: AbortSignal): Promise<Search
   const asked: [Source, ((s: AbortSignal) => Promise<GugikHit[]>) | false][] = [
     ['parcels', PRECINCT_AND_NUMBER.test(q) && ((s) => findParcels(q, s))],
     ['addresses', (s) => uug(q, s)],
+    // An address has a number.
+    ['points', /\d/.test(q) && ((s) => addressPoints(q, s))],
     ['names', byName && ((s) => fts(q, s))],
     ['units', byName && ((s) => units(q, s))],
     // Physiographic objects come from the same full-text search as the places.
@@ -360,7 +422,7 @@ export async function search(query: string, signal: AbortSignal): Promise<Search
   );
   signal.throwIfAborted();
   const unavailable = [...new Set(asked.filter((_, i) => settled[i].status === 'rejected').map(([name]) => name))];
-  const [parcels, geocoded, places, unitHits, natureHits] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
+  const [parcels, geocoded, points, places, unitHits, natureHits] = settled.map((r) => (r.status === 'fulfilled' ? r.value : []));
 
   // Places in the full-text order (towns first), then the geocoder's places it did not know.
   const allPlaces = [...places, ...geocoded.filter((o) => o.kind === 'place' && !places.some((p) => samePlace(o, p)))];
@@ -372,6 +434,7 @@ export async function search(query: string, signal: AbortSignal): Promise<Search
   const merged = [
     ...parcels,
     ...geocoded.filter((o) => o.kind !== 'place'),
+    ...points.filter((p) => !geocoded.some((o) => sameSpot(o, p))),
     ...allPlaces.filter(first),
     ...others.filter(exact),
     ...allPlaces.filter((h) => !first(h)),

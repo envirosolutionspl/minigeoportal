@@ -675,12 +675,13 @@ html[data-printing] #print-sheet {
 }
 /* The curtain of the comparison (map/curtain.ts): a line across the map with a handle in the
    middle, the labels of both sides beside it, and a track at the handle's height a click moves
-   the line to. The map pans under the track: it takes no pointer events but the click. */
+   the line to. The map pans under the track: it takes no pointer events but the click. It stays
+   under the map's controls and the bottom bar: OpenLayers puts them at z-index 0 after it. */
 .curtain {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 0;
 }
 .curtain-track {
   position: absolute;

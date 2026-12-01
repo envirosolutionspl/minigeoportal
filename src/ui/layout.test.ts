@@ -138,6 +138,10 @@ describe('phone screens', () => {
     expect(source('src/ui/InfoPanel.tsx')).toContain('<CloseButton onClick={close} />');
   });
 
+  it('draws the comparison curtain under the map controls and the bottom bar (OpenLayers puts them at z-index 0)', () => {
+    expect(css).toMatch(/\.curtain\s*\{[^}]*z-index:\s*0;/);
+  });
+
   it('draws the open search above the tool buttons', () => {
     expect(source('src/ui/TopBar.tsx')).toMatch(/search-box[^"]*\bz-10\b/);
   });

@@ -105,6 +105,11 @@ describe('attachCurtain', () => {
     expect(useMapStore.getState().curtain).toBeCloseTo(0.2);
   });
 
+  it('lies under the map controls, so the bottom bar with the coordinates stays over the line', () => {
+    const controls = viewport().querySelector('.ol-overlaycontainer-stopevent')!;
+    expect(root().compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('goes with the layer', () => {
     detach();
     expect(viewport().querySelector('.curtain')).toBeNull();

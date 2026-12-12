@@ -30,7 +30,7 @@
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "fast-xml-parser": "^5.12.1",
-    "hono": "^4.13.23",
+    "hono": "^5.0.0",
     "marked": "18.4.0",
     "nodemailer": "^10.6.2",
     "yaml": "2.9.1",

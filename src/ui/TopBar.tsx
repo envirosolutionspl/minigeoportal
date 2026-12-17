@@ -179,6 +179,10 @@ export function TopBar() {
 
   // Also with no results, and when a service did not answer: the list says so.
   const listOpen = !toolOpen && open && (hits.length > 0 || busy || empty || Boolean(unavailable));
+  // The hit the arrows reach stays in sight in a list longer than the screen.
+  useEffect(() => {
+    if (listOpen) document.getElementById(`search-hit-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [active, listOpen]);
 
   const pick = async (hit: SearchHit) => {
     const mine = ++picked.current;
@@ -316,7 +320,8 @@ export function TopBar() {
                 e.preventDefault();
                 setOpen(true);
                 const step = e.key === 'ArrowDown' ? 1 : -1;
-                setActive((i) => (i + step + hits.length) % hits.length);
+                // Up from no hit goes to the last one, not the one before it.
+                setActive((i) => (i < 0 && step < 0 ? hits.length - 1 : (i + step + hits.length) % hits.length));
               }
               if (e.key === 'Enter' && hits.length > 0) void pick(hits[Math.max(active, 0)]);
               else if (e.key === 'Enter' && query.trim().length >= 3) searchNow();

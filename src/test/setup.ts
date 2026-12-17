@@ -17,6 +17,8 @@ HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
 HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.open = false;
 };
+// The list of hits keeps its active option in sight; jsdom lays nothing out and has no scrollIntoView.
+Element.prototype.scrollIntoView ??= function () {};
 // OpenLayers watches the size of every map's target; jsdom has no ResizeObserver.
 globalThis.ResizeObserver ??= class {
   observe() {}

@@ -70,6 +70,20 @@ describe('search box', () => {
     expect(box.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('never takes a result of the text before with Enter or the arrows while the new one is awaited', async () => {
+    render(<TopBar />);
+    const box = await type('komaszyce');
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    fireEvent.change(box, { target: { value: 'Kraków' } });
+    // At once the results of "komaszyce" are gone: none to move to, none for Enter.
+    expect(screen.queryAllByRole('option')).toEqual([]);
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(box.getAttribute('aria-activedescendant')).toBeNull();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    await wait(50);
+    expect(useMapStore.getState().focus).toBeNull();
+  });
+
   it('finds coordinates typed in, without asking the search services', async () => {
     const { calls } = stubFetch([]);
     render(<TopBar />);

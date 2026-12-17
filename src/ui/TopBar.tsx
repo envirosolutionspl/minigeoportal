@@ -159,12 +159,16 @@ export function TopBar() {
   const change = (text: string) => {
     setQuery(text);
     cancel();
+    // The results of an older text go at once: Enter and the arrows choose only from those of this one.
+    setHits([]);
+    setActive(-1);
+    setEmpty(false);
+    setUnavailable('');
     const q = text.trim();
-    // A provider that searches after Enter shows no results of an older text.
-    if (q.length < 3 || !provider.instant) {
-      setHits([]);
-      setEmpty(false);
-      setUnavailable('');
+    const searching = q.length >= 3 && provider.instant;
+    // Through the pause in typing the list stays open as "Searching…", not shut and opened again with each key.
+    setBusy(searching);
+    if (!searching) {
       setAnnounce('');
       return;
     }

@@ -504,6 +504,7 @@ function OverlayItem({ s, hits, startOpen = false }: { s: Overlay; hits: string[
     return st.slow.includes(s.id) && (known === 'ok' || known === 'unknown') ? 'slow' : known;
   });
   const [expanded, setExpanded] = useState(startOpen);
+  const single = useScale(s.id, s.sublayers.length === 1 ? s.sublayers[0].name : '');
   const blocked = status === 'blocked';
   const open = expanded || hits.length > 0;
 
@@ -522,6 +523,14 @@ function OverlayItem({ s, hits, startOpen = false }: { s: Overlay; hits: string[
     >
       {(status === 'blocked' || status === 'down' || status === 'degraded' || status === 'slow') && (
         <Why status={status === 'blocked' ? 'refused' : status} detail={serviceError(s.id)} />
+      )}
+
+      {/* A service of one layer is that layer: switched on outside its scale, the row says so in words, with the way there. */}
+      {active && single.outOfScale && (
+        <p className="mt-1 ml-7 flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
+          {t('layers.hiddenNow', { hint: single.hint })}
+          <ZoomToScale title={s.title} scale={single} />
+        </p>
       )}
 
       {open && s.sublayers.length > 1 && (
@@ -554,15 +563,8 @@ function SublayerRow({ s, l, highlighted, disabled }: { s: Overlay; l: SubLayer;
   const chosen = useMapStore((m) => m.sublayers[s.id]);
   const checked = on && (chosen ? chosen.includes(l.name) : Boolean(l.default));
   const toggle = useMapStore((m) => m.toggleSublayer);
-  const zoomToScale = useMapStore((m) => m.zoomToScale);
-  const outOfScale = useMapStore((m) => !visibleAtScale(s.id, l.name, m.scale));
-  const meta = layerMeta(s.id, l.name);
-  const zoomedOutTooFar = useMapStore((m) => outOfScale && meta?.maxScale !== undefined && m.scale > meta.maxScale);
-  /** Scale the map should go to for the layer to appear: just inside its visible range. */
-  const targetScale = zoomedOutTooFar ? (meta?.maxScale ?? 0) * 0.9 : (meta?.minScale ?? 0) * 1.1;
-  const hint = zoomedOutTooFar
-    ? t('layers.visibleFrom', { scale: scaleText(meta?.maxScale ?? 0) })
-    : t('layers.visibleTo', { scale: scaleText(meta?.minScale ?? 0) });
+  const scale = useScale(s.id, l.name);
+  const { outOfScale, hint } = scale;
   return (
     <li className={`flex items-center gap-1 rounded-lg text-sm ${highlighted ? 'bg-[var(--field)] font-medium' : ''}`}>
       <label className="flex min-h-8 flex-1 cursor-pointer items-center gap-2 px-1.5 py-1 phone:min-h-11">
@@ -579,19 +581,38 @@ function SublayerRow({ s, l, highlighted, disabled }: { s: Overlay; l: SubLayer;
           {l.title}
         </span>
       </label>
-      {checked && outOfScale && (
-        // Outside the label, so a click next to it cannot switch the layer off.
-        <button
-          type="button"
-          onClick={() => zoomToScale(targetScale)}
-          title={hint}
-          aria-label={t(zoomedOutTooFar ? 'layers.zoomInTo' : 'layers.zoomOutTo', { title: l.title, hint })}
-          className="flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-[var(--accent)] hover:bg-[var(--hover)]"
-        >
-          {zoomedOutTooFar ? <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" /> : <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />}
-          {zoomedOutTooFar ? t('layers.zoomIn') : t('layers.zoomOut')}
-        </button>
-      )}
+      {/* Outside the label, so a click next to it cannot switch the layer off. */}
+      {checked && outOfScale && <ZoomToScale title={l.title} scale={scale} />}
     </li>
+  );
+}
+
+/** Whether the map is outside the scales the server draws a layer at, the scale to go to, and the words for it. */
+function useScale(id: string, name: string) {
+  const outOfScale = useMapStore((m) => !visibleAtScale(id, name, m.scale));
+  const meta = layerMeta(id, name);
+  const zoomedOutTooFar = useMapStore((m) => outOfScale && meta?.maxScale !== undefined && m.scale > meta.maxScale);
+  /** Scale the map should go to for the layer to appear: just inside its visible range. */
+  const targetScale = zoomedOutTooFar ? (meta?.maxScale ?? 0) * 0.9 : (meta?.minScale ?? 0) * 1.1;
+  const hint = zoomedOutTooFar
+    ? t('layers.visibleFrom', { scale: scaleText(meta?.maxScale ?? 0) })
+    : t('layers.visibleTo', { scale: scaleText(meta?.minScale ?? 0) });
+  return { outOfScale, zoomedOutTooFar, targetScale, hint };
+}
+
+/** "Zoom in" or "Zoom out" to the scale a layer is drawn at. */
+function ZoomToScale({ title, scale: { zoomedOutTooFar, targetScale, hint } }: { title: string; scale: ReturnType<typeof useScale> }) {
+  const zoomToScale = useMapStore((m) => m.zoomToScale);
+  return (
+    <button
+      type="button"
+      onClick={() => zoomToScale(targetScale)}
+      title={hint}
+      aria-label={t(zoomedOutTooFar ? 'layers.zoomInTo' : 'layers.zoomOutTo', { title, hint })}
+      className="flex min-h-7 shrink-0 items-center gap-1 rounded-md px-2 text-xs text-[var(--accent)] hover:bg-[var(--hover)]"
+    >
+      {zoomedOutTooFar ? <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" /> : <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />}
+      {zoomedOutTooFar ? t('layers.zoomIn') : t('layers.zoomOut')}
+    </button>
   );
 }

@@ -6,7 +6,7 @@ import { attachMeasure, measure } from './measure';
 import { formatLength } from './format';
 import { perimeterOf } from './sides';
 import { useMapStore } from '@/state/store';
-import { testMap } from '@/test/helpers';
+import { endPan, startPan, testMap } from '@/test/helpers';
 
 const plain = (s?: string) => s?.replace(/\s/g, ' ');
 
@@ -95,6 +95,19 @@ describe('measuring with the keyboard', () => {
     map.getView().setCenter([601000, 500000]);
     enter();
     expect(useMapStore.getState().measureResult).toBe('');
+    enter();
+    expect(useMapStore.getState().measureResult).toBe(formatLength(ground(1000, 600500)));
+    detach();
+    useMapStore.setState({ tool: 'none', measureResult: '' });
+  });
+
+  it('adds the point where a keyboard pan stops, not where the map was when Enter came', () => {
+    const { map, detach, enter } = keyboardMap();
+    useMapStore.setState({ tool: 'measure-line', measureResult: '' });
+    enter();
+    startPan(map, [601000, 500000]);
+    enter();
+    endPan(map, [601000, 500000]);
     enter();
     expect(useMapStore.getState().measureResult).toBe(formatLength(ground(1000, 600500)));
     detach();

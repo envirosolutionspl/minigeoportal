@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import Map from 'ol/Map';
+import MapEvent from 'ol/MapEvent';
 import View from 'ol/View';
 import { PROJECTION } from '@/map/projection';
 import type { CapabilitiesCache } from '@/services/meta';
@@ -33,6 +34,16 @@ export function testMap({
     target.remove();
   };
   return { map, viewport, detach };
+}
+
+/** A keyboard pan: the view starts moving to `centre`, as the map's arrow keys move it (100 ms). */
+export const startPan = (map: Map, centre: [number, number]) => map.getView().animate({ center: centre, duration: 100 });
+
+/** The end of that pan: the view stands at `centre` and the map says the move ended, as its next frame does (jsdom draws none). */
+export function endPan(map: Map, centre: [number, number]) {
+  map.getView().cancelAnimations();
+  map.getView().setCenter(centre);
+  map.dispatchEvent(new MapEvent('moveend', map));
 }
 
 /** A fetch stub that answers by URL substring; unknown URLs get 404. */

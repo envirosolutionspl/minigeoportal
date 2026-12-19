@@ -6,8 +6,11 @@ import type SimpleGeometry from 'ol/geom/SimpleGeometry';
 import VectorLayer from 'ol/layer/Vector';
 import { attachParcels } from './parcels';
 import { useMapStore } from '@/state/store';
-import { useParcelStore } from '@/state/parcels';
-import { testMap } from '@/test/helpers';
+import { toggleParcelAt, useParcelStore } from '@/state/parcels';
+import { endPan, startPan, testMap } from '@/test/helpers';
+
+// The parcel under the map's centre is asked of the land register; here only where it is asked.
+vi.mock('@/state/parcels', async (original) => ({ ...(await original<typeof import('@/state/parcels')>()), toggleParcelAt: vi.fn() }));
 
 const geometry = new WKT().readGeometry('POLYGON((600000 500000,600100 500000,600100 500100,600000 500100,600000 500000))');
 
@@ -59,6 +62,19 @@ describe('parcels on the map', () => {
 
     detachParcels();
     expect(map.getOverlays().getLength()).toBe(0);
+    detach();
+  });
+
+  it('takes the parcel where a keyboard pan stops, not where the map was when Enter came', () => {
+    const { map, detach } = testMap();
+    const detachParcels = attachParcels(map);
+    useMapStore.setState({ tool: 'parcels' });
+    startPan(map, [600100, 500000]);
+    map.getTargetElement()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(toggleParcelAt).not.toHaveBeenCalled();
+    endPan(map, [600100, 500000]);
+    expect(toggleParcelAt).toHaveBeenCalledExactlyOnceWith([600100, 500000]);
+    detachParcels();
     detach();
   });
 });

@@ -11,6 +11,7 @@ import { unByKey } from 'ol/Observable';
 import type { EventsKey } from 'ol/events';
 import { Circle, Fill, Stroke, Style } from 'ol/style';
 import { formatArea, formatLength } from './format';
+import { whenStill } from './motion';
 import { MEASURE, translucent } from './style';
 import { t } from '@/i18n';
 import { useMapStore } from '@/state/store';
@@ -126,16 +127,19 @@ export function attachMeasure(map: Map): () => void {
     // With the keyboard (WCAG 2.1.1): Enter on the focused map adds the point at its centre, as
     // a click does; Enter again without moving the map ends the measurement, as a double click.
     if (e.key === 'Enter' && e.target === map.getTargetElement()) {
-      const centre = map.getView().getCenter();
-      if (!centre) return;
       e.preventDefault();
-      if (lastKeyPoint && lastKeyPoint[0] === centre[0] && lastKeyPoint[1] === centre[1]) {
-        draw.finishDrawing();
-        lastKeyPoint = undefined;
-      } else {
-        draw.appendCoordinates([centre]);
-        lastKeyPoint = centre;
-      }
+      const shape = draw;
+      whenStill(map, () => {
+        const centre = map.getView().getCenter();
+        if (!centre || draw !== shape) return;
+        if (lastKeyPoint && lastKeyPoint[0] === centre[0] && lastKeyPoint[1] === centre[1]) {
+          shape.finishDrawing();
+          lastKeyPoint = undefined;
+        } else {
+          shape.appendCoordinates([centre]);
+          lastKeyPoint = centre;
+        }
+      });
     }
   };
   window.addEventListener('keydown', onKey);

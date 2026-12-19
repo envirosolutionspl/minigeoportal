@@ -11,6 +11,7 @@ import { toggleParcelAt, useParcelStore } from '@/state/parcels';
 import { useMapStore } from '@/state/store';
 import { SELECTION, translucent } from './style';
 import { formatArea, formatLength } from './format';
+import { whenStill } from './motion';
 import { perimeterOf, sideLabels } from './sides';
 import { t } from '@/i18n';
 
@@ -85,10 +86,11 @@ export function attachParcels(map: Map): () => void {
   // With the keyboard (WCAG 2.1.1): Enter on the focused map takes the parcel at its centre.
   const onKey = (e: KeyboardEvent) => {
     if (!open() || e.key !== 'Enter' || e.target !== map.getTargetElement()) return;
-    const centre = map.getView().getCenter();
-    if (!centre) return;
     e.preventDefault();
-    void toggleParcelAt(centre as [number, number]);
+    whenStill(map, () => {
+      const centre = map.getView().getCenter();
+      if (centre && open()) void toggleParcelAt(centre as [number, number]);
+    });
   };
   window.addEventListener('keydown', onKey);
 

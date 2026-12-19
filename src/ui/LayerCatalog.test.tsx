@@ -4,7 +4,7 @@ import { LayerCatalog } from './LayerCatalog';
 import { config } from '@/config/runtime';
 import { useMapStore } from '@/state/store';
 import { useStatusStore } from '@/services/status';
-import { stubFetch, withCapabilities } from '@/test/helpers';
+import { CAPABILITIES, stubFetch, withCapabilities } from '@/test/helpers';
 import { clearCatalog } from '@/services/catalog';
 
 // The capabilities stay loaded across the tests: nothing here clears them. The geoportal list is
@@ -273,6 +273,39 @@ describe('LayerCatalog', () => {
     expect(s.focus).toMatchObject({ scale: 9000 });
     expect(s.sublayers).toEqual({});
     expect((screen.getByLabelText('Ewidencja gruntów i budynków: Działki') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('says in words that a service of one layer is not drawn at this scale, and zooms to where it is', async () => {
+    await withCapabilities({
+      ...CAPABILITIES,
+      services: {
+        ...CAPABILITIES.services,
+        'orto-archiwalna': {
+          kind: 'wms',
+          fetchedAt: '2026-10-21T00:00:00.000Z',
+          title: 'ORTO',
+          infoFormats: [],
+          layers: { Raster: { title: 'Ortofotomapa archiwalna', queryable: false, maxScale: 10000 } },
+        },
+      },
+    });
+    try {
+      useMapStore.setState({ overlays: ['orto-archiwalna'] });
+      render(<LayerCatalog />);
+      fireEvent.click(screen.getByRole('button', { name: 'Tylko włączone (1)' }));
+      const row = screen.getByLabelText('Ortofotomapa archiwalna').closest('.rounded-xl') as HTMLElement;
+      // Text, not a tooltip: a finger or a screen magnifier gets it too.
+      expect(within(row).getByText(/^Widoczne od skali 1:10\s000\. Teraz niewidoczne\./)).toBeTruthy();
+      const zoom = within(row).getByRole('button', {
+        name: /^Przybliż mapę do warstwy Ortofotomapa archiwalna\. Widoczne od skali 1:10\s000$/,
+      });
+      expect(zoom.closest('label')).toBeNull();
+      fireEvent.click(zoom);
+      expect(useMapStore.getState().focus).toMatchObject({ scale: 9000 });
+      expect(useMapStore.getState().overlays).toEqual(['orto-archiwalna']);
+    } finally {
+      await withCapabilities();
+    }
   });
 
   it('explains why one of our services is blocked', () => {
